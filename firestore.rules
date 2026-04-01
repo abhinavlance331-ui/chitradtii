@@ -1,0 +1,46 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    // Workers use custom email/password auth (no Firebase Auth session),
+    // so we need to allow unauthenticated access for worker operations.
+    // Citizens use Google sign-in (Firebase Auth), so they are always authenticated.
+
+    match /users/{userId} {
+      allow read: if true;
+      allow create: if true;
+      allow update: if true;
+      allow delete: if false;
+    }
+
+    match /posts/{postId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if true;
+    }
+
+    match /governmentSubmissions/{submissionId} {
+      allow read, create, update: if true;
+      allow delete: if false;
+    }
+
+    match /userStats/{userId} {
+      allow read, create, update: if true;
+      allow delete: if false;
+    }
+
+    match /tokens/{tokenId} {
+      allow read: if true;
+      allow create, update: if true;
+      allow delete: if false;
+    }
+  }
+}
